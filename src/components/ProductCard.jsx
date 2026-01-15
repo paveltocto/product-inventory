@@ -1,0 +1,37 @@
+import { Link } from 'react-router-dom';
+import StockBadge from './StockBadge';
+
+export default function ProductCard({ product }) {
+  const { id, name, image, price, hasStock, stockQuantity } = product;
+
+  return (
+    <Link
+      to={`/producto/${id}`}
+      className="group bg-white rounded-xl shadow-sm border border-gray-200
+                 overflow-hidden hover:shadow-lg transition-all duration-300
+                 hover:-translate-y-1"
+    >
+      <div className="aspect-square overflow-hidden bg-gray-100">
+        <img
+          src={image}
+          alt={name}
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          onError={(e) => {
+            e.target.src = 'https://via.placeholder.com/400x400?text=Sin+imagen';
+          }}
+        />
+      </div>
+      <div className="p-4">
+        <h3 className="font-semibold text-gray-900 truncate group-hover:text-blue-600 transition-colors">
+          {name}
+        </h3>
+        <div className="mt-2 flex items-center justify-between">
+          <span className="text-lg font-bold text-blue-600">
+            ${price.toFixed(2)}
+          </span>
+          <StockBadge hasStock={hasStock} quantity={stockQuantity} />
+        </div>
+      </div>
+    </Link>
+  );
+}
