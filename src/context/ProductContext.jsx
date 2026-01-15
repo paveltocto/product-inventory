@@ -1,70 +1,136 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import {
+  collection,
+  addDoc,
+  deleteDoc,
+  doc,
+  onSnapshot,
+  query,
+  orderBy,
+} from 'firebase/firestore';
+import { db } from '../utils/firebase';
+import { uploadImage, deleteImage } from '../utils/cloudinary';
 
 const ProductContext = createContext();
-
-const STORAGE_KEY = 'product-inventory';
-
-// Productos de ejemplo para inicializar
-const initialProducts = [
-  {
-    id: '1',
-    name: 'Laptop Gaming Pro',
-    image: 'https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=400',
-    price: 1299.99,
-    hasStock: true,
-    stockQuantity: 15
-  },
-  {
-    id: '2',
-    name: 'Auriculares Bluetooth',
-    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400',
-    price: 79.99,
-    hasStock: true,
-    stockQuantity: 50
-  },
-  {
-    id: '3',
-    name: 'Teclado Mecanico RGB',
-    image: 'https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?w=400',
-    price: 149.99,
-    hasStock: false,
-    stockQuantity: 0
-  }
-];
+const COLLECTION_NAME = 'products';
 
 export function ProductProvider({ children }) {
-  const [products, setProducts] = useState(() => {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : initialProducts;
-  });
-
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [isSearching, setIsSearching] = useState(false);
 
-  // Persistir en localStorage cuando cambian los productos
+  // Escuchar cambios en Firestore en tiempo real
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(products));
-  }, [products]);
+    const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
 
-  // Agregar producto
-  const addProduct = (product) => {
-    const newProduct = {
-      ...product,
-      id: Date.now().toString()
-    };
-    setProducts(prev => [...prev, newProduct]);
-    return newProduct;
+    const unsubscribe = onSnapshot(
+      q,
+      (snapshot) => {
+        const productsData = snapshot.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        }));
+        setProducts(productsData);
+        setLoading(false);
+      },
+      (error) => {
+        console.error('Error fetching products:', error);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
+  }, []);
+
+  // Buscar productos en Firestore
+  const searchProducts = async (term) => {
+    if (!term.trim()) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
+
+    setIsSearching(true);
+
+    // Firebase no soporta búsqueda de texto parcial nativa,
+    // así que filtramos en el cliente para búsquedas simples
+    // Para producción, considera usar Algolia o Elasticsearch
+    const termLower = term.toLowerCase();
+    const filtered = products.filter(p =>
+      p.name.toLowerCase().includes(termLower)
+    );
+
+    setSearchResults(filtered);
+    setIsSearching(false);
   };
 
-  // Actualizar producto
-  const updateProduct = (id, updates) => {
-    setProducts(prev =>
-      prev.map(p => p.id === id ? { ...p, ...updates } : p)
-    );
+  // Efecto para búsqueda con debounce
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      searchProducts(searchTerm);
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm, products]);
+
+  // Subir imagen a Cloudinary
+  const uploadProductImage = async (file) => {
+    const result = await uploadImage(file);
+    return { url: result.url, publicId: result.publicId };
+  };
+
+  // Eliminar imagen de Cloudinary
+  const deleteProductImage = async (publicId) => {
+    if (!publicId) return;
+    try {
+      await deleteImage(publicId);
+    } catch (error) {
+      console.error('Error deleting image:', error);
+    }
+  };
+
+  // Agregar producto
+  const addProduct = async (productData, imageFile) => {
+    try {
+      let imageData = { url: productData.image || '', publicId: '' };
+
+      if (imageFile) {
+        imageData = await uploadProductImage(imageFile);
+      }
+
+      const docRef = await addDoc(collection(db, COLLECTION_NAME), {
+        name: productData.name,
+        nameLower: productData.name.toLowerCase(), // Para búsquedas
+        image: imageData.url,
+        imagePublicId: imageData.publicId,
+        price: productData.price,
+        hasStock: productData.hasStock,
+        stockQuantity: productData.stockQuantity,
+        createdAt: new Date()
+      });
+
+      return { id: docRef.id, ...productData, image: imageData.url };
+    } catch (error) {
+      console.error('Error adding product:', error);
+      throw error;
+    }
   };
 
   // Eliminar producto
-  const deleteProduct = (id) => {
-    setProducts(prev => prev.filter(p => p.id !== id));
+  const deleteProduct = async (id, imagePublicId) => {
+    try {
+      // Eliminar imagen de Cloudinary si existe
+      if (imagePublicId) {
+        await deleteProductImage(imagePublicId);
+      }
+      // Eliminar documento de Firestore
+      await deleteDoc(doc(db, COLLECTION_NAME, id));
+    } catch (error) {
+      console.error('Error deleting product:', error);
+      throw error;
+    }
   };
 
   // Obtener producto por ID
@@ -72,10 +138,8 @@ export function ProductProvider({ children }) {
     return products.find(p => p.id === id);
   };
 
-  // Filtrar productos por búsqueda
-  const filteredProducts = products.filter(p =>
-    p.name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Productos filtrados (búsqueda o todos)
+  const filteredProducts = searchTerm ? searchResults : products;
 
   const value = {
     products,
@@ -83,9 +147,11 @@ export function ProductProvider({ children }) {
     searchTerm,
     setSearchTerm,
     addProduct,
-    updateProduct,
     deleteProduct,
-    getProduct
+    getProduct,
+    uploadProductImage,
+    loading,
+    isSearching
   };
 
   return (
@@ -95,6 +161,7 @@ export function ProductProvider({ children }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useProducts() {
   const context = useContext(ProductContext);
   if (!context) {

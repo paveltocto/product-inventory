@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useProducts } from '../context/ProductContext';
 import { Button, StockBadge } from '../components';
@@ -5,9 +6,21 @@ import { Button, StockBadge } from '../components';
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { getProduct, deleteProduct } = useProducts();
+  const { getProduct, deleteProduct, loading } = useProducts();
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const product = getProduct(id);
+
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center py-12">
+        <svg className="animate-spin h-8 w-8 text-blue-600" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -36,10 +49,16 @@ export default function ProductDetail() {
     );
   }
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (window.confirm(`¿Estas seguro de eliminar "${product.name}"?`)) {
-      deleteProduct(id);
-      navigate('/');
+      setIsDeleting(true);
+      try {
+        await deleteProduct(id, product.imagePublicId);
+        navigate('/');
+      } catch (error) {
+        console.error('Error al eliminar:', error);
+        setIsDeleting(false);
+      }
     }
   };
 
@@ -114,8 +133,16 @@ export default function ProductDetail() {
 
             {/* Acciones */}
             <div className="flex gap-3 mt-8 pt-6 border-t border-gray-200">
-              <Button variant="danger" onClick={handleDelete} className="flex-1">
-                Eliminar
+              <Button variant="danger" onClick={handleDelete} disabled={isDeleting} className="flex-1">
+                {isDeleting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Eliminando...
+                  </span>
+                ) : 'Eliminar'}
               </Button>
             </div>
           </div>

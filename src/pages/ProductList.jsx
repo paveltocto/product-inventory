@@ -2,7 +2,19 @@ import { useProducts } from '../context/ProductContext';
 import { ProductCard, SearchBar } from '../components';
 
 export default function ProductList() {
-  const { filteredProducts, searchTerm } = useProducts();
+  const { filteredProducts, searchTerm, loading, isSearching } = useProducts();
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12">
+        <svg className="animate-spin h-10 w-10 text-blue-600 mb-4" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        </svg>
+        <p className="text-gray-500">Cargando productos...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -10,7 +22,11 @@ export default function ProductList() {
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Productos</h1>
           <p className="text-gray-500 mt-1">
-            {filteredProducts.length} producto{filteredProducts.length !== 1 ? 's' : ''} encontrado{filteredProducts.length !== 1 ? 's' : ''}
+            {isSearching ? (
+              'Buscando...'
+            ) : (
+              `${filteredProducts.length} producto${filteredProducts.length !== 1 ? 's' : ''} encontrado${filteredProducts.length !== 1 ? 's' : ''}`
+            )}
           </p>
         </div>
         <div className="w-full sm:w-80">
@@ -18,7 +34,7 @@ export default function ProductList() {
         </div>
       </div>
 
-      {filteredProducts.length === 0 ? (
+      {filteredProducts.length === 0 && !isSearching ? (
         <div className="text-center py-12">
           <svg
             className="mx-auto h-12 w-12 text-gray-400"
