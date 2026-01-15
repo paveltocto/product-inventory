@@ -1,9 +1,10 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useProducts } from '../context/ProductContext';
 import { Button } from '../components';
+import type { ProductFormData, FormErrors } from '../types';
 
-const initialFormState = {
+const initialFormState: ProductFormData = {
   name: '',
   price: '',
   hasStock: true,
@@ -11,37 +12,37 @@ const initialFormState = {
 };
 
 export default function ProductForm() {
-  const [form, setForm] = useState(initialFormState);
-  const [errors, setErrors] = useState({});
-  const [imageFile, setImageFile] = useState(null);
+  const [form, setForm] = useState<ProductFormData>(initialFormState);
+  const [errors, setErrors] = useState<FormErrors>({});
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const fileInputRef = useRef(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { addProduct } = useProducts();
   const navigate = useNavigate();
 
-  const validateForm = () => {
-    const newErrors = {};
+  const validateForm = (): boolean => {
+    const newErrors: FormErrors = {};
 
     if (!form.name.trim()) {
-      newErrors.name = 'El nombre es requerido';
+      newErrors.name = 'Name is required';
     } else if (form.name.length < 3) {
-      newErrors.name = 'El nombre debe tener al menos 3 caracteres';
+      newErrors.name = 'Name must be at least 3 characters';
     }
 
     if (!imageFile) {
-      newErrors.image = 'La imagen es requerida';
+      newErrors.image = 'Image is required';
     }
 
     if (!form.price) {
-      newErrors.price = 'El precio es requerido';
-    } else if (isNaN(form.price) || parseFloat(form.price) <= 0) {
-      newErrors.price = 'El precio debe ser un numero mayor a 0';
+      newErrors.price = 'Price is required';
+    } else if (isNaN(Number(form.price)) || parseFloat(form.price) <= 0) {
+      newErrors.price = 'Price must be a number greater than 0';
     }
 
     if (form.hasStock && form.stockQuantity) {
-      if (isNaN(form.stockQuantity) || parseInt(form.stockQuantity) < 0) {
-        newErrors.stockQuantity = 'La cantidad debe ser un numero positivo';
+      if (isNaN(Number(form.stockQuantity)) || parseInt(form.stockQuantity) < 0) {
+        newErrors.stockQuantity = 'Quantity must be a positive number';
       }
     }
 
@@ -49,39 +50,43 @@ export default function ProductForm() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleChange = (e) => {
+  const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     const newValue = type === 'checkbox' ? checked : value;
 
     setForm(prev => ({ ...prev, [name]: newValue }));
 
-    if (errors[name]) {
-      setErrors(prev => ({ ...prev, [name]: '' }));
+    if (errors[name as keyof FormErrors]) {
+      setErrors(prev => ({ ...prev, [name]: undefined }));
     }
   };
 
-  const handleImageChange = (e) => {
-    const file = e.target.files[0];
+  const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validar tipo de archivo
+    // Validate file type
     if (!file.type.startsWith('image/')) {
-      setErrors(prev => ({ ...prev, image: 'El archivo debe ser una imagen' }));
+      setErrors(prev => ({ ...prev, image: 'File must be an image' }));
       return;
     }
 
-    // Validar tamaño (max 5MB)
+    // Validate size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      setErrors(prev => ({ ...prev, image: 'La imagen no debe superar 5MB' }));
+      setErrors(prev => ({ ...prev, image: 'Image must not exceed 5MB' }));
       return;
     }
 
     setImageFile(file);
-    setErrors(prev => ({ ...prev, image: '' }));
+    setErrors(prev => ({ ...prev, image: undefined }));
 
-    // Crear preview
+    // Create preview
     const reader = new FileReader();
-    reader.onload = (e) => setImagePreview(e.target.result);
+    reader.onload = (event) => {
+      if (event.target?.result) {
+        setImagePreview(event.target.result as string);
+      }
+    };
     reader.readAsDataURL(file);
   };
 
@@ -93,10 +98,10 @@ export default function ProductForm() {
     }
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!validateForm()) return;
+    if (!validateForm() || !imageFile) return;
 
     setIsSubmitting(true);
 
@@ -110,8 +115,8 @@ export default function ProductForm() {
 
       navigate('/');
     } catch (error) {
-      console.error('Error al guardar:', error);
-      setErrors(prev => ({ ...prev, submit: 'Error al guardar el producto. Intenta de nuevo.' }));
+      console.error('Error saving:', error);
+      setErrors(prev => ({ ...prev, submit: 'Error saving product. Please try again.' }));
     } finally {
       setIsSubmitting(false);
     }
@@ -119,14 +124,14 @@ export default function ProductForm() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Agregar Producto</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">Add Product</h1>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
-          {/* Nombre */}
+          {/* Name */}
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-1">
-              Nombre del producto *
+              Product name *
             </label>
             <input
               type="text"
@@ -138,17 +143,17 @@ export default function ProductForm() {
               className={`w-full px-4 py-2 border rounded-lg transition-colors
                 ${errors.name ? 'border-red-500 focus:ring-red-500' : 'border-gray-300 focus:ring-blue-500'}
                 focus:ring-2 focus:border-transparent disabled:bg-gray-100`}
-              placeholder="Ej: Laptop Gaming Pro"
+              placeholder="e.g. Gaming Laptop Pro"
             />
             {errors.name && (
               <p className="mt-1 text-sm text-red-600">{errors.name}</p>
             )}
           </div>
 
-          {/* Imagen Upload */}
+          {/* Image Upload */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Imagen del producto *
+              Product image *
             </label>
 
             {!imagePreview ? (
@@ -172,16 +177,16 @@ export default function ProductForm() {
                   />
                 </svg>
                 <p className="mt-2 text-sm text-gray-600">
-                  <span className="font-medium text-blue-600">Haz click para subir</span>
-                  {' '}o arrastra una imagen
+                  <span className="font-medium text-blue-600">Click to upload</span>
+                  {' '}or drag an image
                 </p>
-                <p className="mt-1 text-xs text-gray-500">PNG, JPG, WEBP hasta 5MB</p>
+                <p className="mt-1 text-xs text-gray-500">PNG, JPG, WEBP up to 5MB</p>
               </div>
             ) : (
               <div className="relative">
                 <img
                   src={imagePreview}
-                  alt="Vista previa"
+                  alt="Preview"
                   className="w-full h-64 object-cover rounded-lg border border-gray-200"
                 />
                 <button
@@ -211,10 +216,10 @@ export default function ProductForm() {
             )}
           </div>
 
-          {/* Precio */}
+          {/* Price */}
           <div>
             <label htmlFor="price" className="block text-sm font-medium text-gray-700 mb-1">
-              Precio ($) *
+              Price ($) *
             </label>
             <input
               type="number"
@@ -248,14 +253,14 @@ export default function ProductForm() {
                 className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
               />
               <label htmlFor="hasStock" className="ml-2 text-sm font-medium text-gray-700">
-                Producto en stock
+                Product in stock
               </label>
             </div>
 
             {form.hasStock && (
               <div>
                 <label htmlFor="stockQuantity" className="block text-sm font-medium text-gray-700 mb-1">
-                  Cantidad en stock (opcional)
+                  Stock quantity (optional)
                 </label>
                 <input
                   type="number"
@@ -277,7 +282,7 @@ export default function ProductForm() {
             )}
           </div>
 
-          {/* Error general */}
+          {/* General error */}
           {errors.submit && (
             <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
               <p className="text-sm text-red-600">{errors.submit}</p>
@@ -285,10 +290,10 @@ export default function ProductForm() {
           )}
         </div>
 
-        {/* Botones */}
+        {/* Buttons */}
         <div className="flex gap-3 justify-end">
           <Button variant="secondary" onClick={() => navigate('/')} disabled={isSubmitting}>
-            Cancelar
+            Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? (
@@ -297,9 +302,9 @@ export default function ProductForm() {
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                 </svg>
-                Guardando...
+                Saving...
               </span>
-            ) : 'Guardar Producto'}
+            ) : 'Save Product'}
           </Button>
         </div>
       </form>

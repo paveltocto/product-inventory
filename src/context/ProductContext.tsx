@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 import {
   collection,
   addDoc,
@@ -10,28 +10,33 @@ import {
 } from 'firebase/firestore';
 import { db } from '../utils/firebase';
 import { uploadImage, deleteImage } from '../utils/cloudinary';
+import type { Product, NewProductData, ProductContextValue, ImageUploadResult } from '../types';
 
-const ProductContext = createContext();
+const ProductContext = createContext<ProductContextValue | null>(null);
 const COLLECTION_NAME = 'products';
 
-export function ProductProvider({ children }) {
-  const [products, setProducts] = useState([]);
+interface ProductProviderProps {
+  children: ReactNode;
+}
+
+export function ProductProvider({ children }: ProductProviderProps) {
+  const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
+  const [searchResults, setSearchResults] = useState<Product[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  // Escuchar cambios en Firestore en tiempo real
+  // Listen to Firestore changes in real time
   useEffect(() => {
     const q = query(collection(db, COLLECTION_NAME), orderBy('createdAt', 'desc'));
 
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
-        const productsData = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+        const productsData = snapshot.docs.map((document) => ({
+          id: document.id,
+          ...document.data(),
+        })) as Product[];
         setProducts(productsData);
         setLoading(false);
       },
@@ -44,8 +49,8 @@ export function ProductProvider({ children }) {
     return () => unsubscribe();
   }, []);
 
-  // Buscar productos en Firestore
-  const searchProducts = async (term) => {
+  // Search products in Firestore
+  const searchProducts = useCallback((term: string) => {
     if (!term.trim()) {
       setSearchResults([]);
       setIsSearching(false);
@@ -54,9 +59,9 @@ export function ProductProvider({ children }) {
 
     setIsSearching(true);
 
-    // Firebase no soporta búsqueda de texto parcial nativa,
-    // así que filtramos en el cliente para búsquedas simples
-    // Para producción, considera usar Algolia o Elasticsearch
+    // Firebase doesn't support partial text search natively,
+    // so we filter on the client for simple searches
+    // For production, consider using Algolia or Elasticsearch
     const termLower = term.toLowerCase();
     const filtered = products.filter(p =>
       p.name.toLowerCase().includes(termLower)
@@ -64,25 +69,25 @@ export function ProductProvider({ children }) {
 
     setSearchResults(filtered);
     setIsSearching(false);
-  };
+  }, [products]);
 
-  // Efecto para búsqueda con debounce
+  // Search effect with debounce
   useEffect(() => {
     const timer = setTimeout(() => {
       searchProducts(searchTerm);
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [searchTerm, products]);
+  }, [searchTerm, searchProducts]);
 
-  // Subir imagen a Cloudinary
-  const uploadProductImage = async (file) => {
+  // Upload image to Cloudinary
+  const uploadProductImage = async (file: File): Promise<ImageUploadResult> => {
     const result = await uploadImage(file);
     return { url: result.url, publicId: result.publicId };
   };
 
-  // Eliminar imagen de Cloudinary
-  const deleteProductImage = async (publicId) => {
+  // Delete image from Cloudinary
+  const deleteProductImage = async (publicId: string): Promise<void> => {
     if (!publicId) return;
     try {
       await deleteImage(publicId);
@@ -91,10 +96,10 @@ export function ProductProvider({ children }) {
     }
   };
 
-  // Agregar producto
-  const addProduct = async (productData, imageFile) => {
+  // Add product
+  const addProduct = async (productData: NewProductData, imageFile: File): Promise<Product> => {
     try {
-      let imageData = { url: productData.image || '', publicId: '' };
+      let imageData: ImageUploadResult = { url: '', publicId: '' };
 
       if (imageFile) {
         imageData = await uploadProductImage(imageFile);
@@ -102,7 +107,7 @@ export function ProductProvider({ children }) {
 
       const docRef = await addDoc(collection(db, COLLECTION_NAME), {
         name: productData.name,
-        nameLower: productData.name.toLowerCase(), // Para búsquedas
+        nameLower: productData.name.toLowerCase(), // For searches
         image: imageData.url,
         imagePublicId: imageData.publicId,
         price: productData.price,
@@ -111,21 +116,31 @@ export function ProductProvider({ children }) {
         createdAt: new Date()
       });
 
-      return { id: docRef.id, ...productData, image: imageData.url };
+      return {
+        id: docRef.id,
+        name: productData.name,
+        nameLower: productData.name.toLowerCase(),
+        image: imageData.url,
+        imagePublicId: imageData.publicId,
+        price: productData.price,
+        hasStock: productData.hasStock,
+        stockQuantity: productData.stockQuantity,
+        createdAt: new Date()
+      };
     } catch (error) {
       console.error('Error adding product:', error);
       throw error;
     }
   };
 
-  // Eliminar producto
-  const deleteProduct = async (id, imagePublicId) => {
+  // Delete product
+  const deleteProduct = async (id: string, imagePublicId?: string): Promise<void> => {
     try {
-      // Eliminar imagen de Cloudinary si existe
+      // Delete image from Cloudinary if exists
       if (imagePublicId) {
         await deleteProductImage(imagePublicId);
       }
-      // Eliminar documento de Firestore
+      // Delete document from Firestore
       await deleteDoc(doc(db, COLLECTION_NAME, id));
     } catch (error) {
       console.error('Error deleting product:', error);
@@ -133,15 +148,15 @@ export function ProductProvider({ children }) {
     }
   };
 
-  // Obtener producto por ID
-  const getProduct = (id) => {
+  // Get product by ID
+  const getProduct = (id: string): Product | undefined => {
     return products.find(p => p.id === id);
   };
 
-  // Productos filtrados (búsqueda o todos)
+  // Filtered products (search or all)
   const filteredProducts = searchTerm ? searchResults : products;
 
-  const value = {
+  const value: ProductContextValue = {
     products,
     filteredProducts,
     searchTerm,
@@ -162,10 +177,10 @@ export function ProductProvider({ children }) {
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
-export function useProducts() {
+export function useProducts(): ProductContextValue {
   const context = useContext(ProductContext);
   if (!context) {
-    throw new Error('useProducts debe usarse dentro de ProductProvider');
+    throw new Error('useProducts must be used within a ProductProvider');
   }
   return context;
 }

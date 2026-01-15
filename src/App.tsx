@@ -12,8 +12,8 @@ function App() {
           <main className="max-w-6xl mx-auto px-4 py-8">
             <Routes>
               <Route path="/" element={<ProductList />} />
-              <Route path="/nuevo" element={<ProductForm />} />
-              <Route path="/producto/:id" element={<ProductDetail />} />
+              <Route path="/new" element={<ProductForm />} />
+              <Route path="/product/:id" element={<ProductDetail />} />
             </Routes>
           </main>
         </div>

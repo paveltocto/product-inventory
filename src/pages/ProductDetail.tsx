@@ -1,15 +1,15 @@
-import { useState } from 'react';
+import { useState, type SyntheticEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useProducts } from '../context/ProductContext';
 import { Button, StockBadge } from '../components';
 
 export default function ProductDetail() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { getProduct, deleteProduct, loading } = useProducts();
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const product = getProduct(id);
+  const product = id ? getProduct(id) : undefined;
 
   if (loading) {
     return (
@@ -22,7 +22,7 @@ export default function ProductDetail() {
     );
   }
 
-  if (!product) {
+  if (!product || !id) {
     return (
       <div className="text-center py-12">
         <svg
@@ -38,11 +38,11 @@ export default function ProductDetail() {
             d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
           />
         </svg>
-        <h3 className="mt-2 text-lg font-medium text-gray-900">Producto no encontrado</h3>
-        <p className="mt-1 text-gray-500">El producto que buscas no existe o fue eliminado.</p>
+        <h3 className="mt-2 text-lg font-medium text-gray-900">Product not found</h3>
+        <p className="mt-1 text-gray-500">The product you're looking for doesn't exist or was deleted.</p>
         <div className="mt-6">
           <Link to="/" className="text-blue-600 hover:text-blue-700 font-medium">
-            Volver al listado
+            Back to list
           </Link>
         </div>
       </div>
@@ -50,16 +50,20 @@ export default function ProductDetail() {
   }
 
   const handleDelete = async () => {
-    if (window.confirm(`¿Estas seguro de eliminar "${product.name}"?`)) {
+    if (window.confirm(`Are you sure you want to delete "${product.name}"?`)) {
       setIsDeleting(true);
       try {
         await deleteProduct(id, product.imagePublicId);
         navigate('/');
       } catch (error) {
-        console.error('Error al eliminar:', error);
+        console.error('Error deleting:', error);
         setIsDeleting(false);
       }
     }
+  };
+
+  const handleImageError = (e: SyntheticEvent<HTMLImageElement>) => {
+    e.currentTarget.src = 'https://via.placeholder.com/600x600?text=No+image';
   };
 
   return (
@@ -70,25 +74,23 @@ export default function ProductDetail() {
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
-          Volver al listado
+          Back to list
         </Link>
       </nav>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="grid md:grid-cols-2 gap-0">
-          {/* Imagen */}
+          {/* Image */}
           <div className="aspect-square bg-gray-100">
             <img
               src={product.image}
               alt={product.name}
               className="w-full h-full object-cover"
-              onError={(e) => {
-                e.target.src = 'https://via.placeholder.com/600x600?text=Sin+imagen';
-              }}
+              onError={handleImageError}
             />
           </div>
 
-          {/* Informacion */}
+          {/* Information */}
           <div className="p-8 flex flex-col">
             <div className="flex-1">
               <div className="mb-4">
@@ -108,30 +110,30 @@ export default function ProductDetail() {
               {product.hasStock && product.stockQuantity > 0 && (
                 <div className="bg-gray-50 rounded-lg p-4 mb-6">
                   <p className="text-sm text-gray-600">
-                    <span className="font-medium">Disponibilidad:</span>{' '}
-                    {product.stockQuantity} unidades en inventario
+                    <span className="font-medium">Availability:</span>{' '}
+                    {product.stockQuantity} units in inventory
                   </p>
                 </div>
               )}
 
               <div className="border-t border-gray-200 pt-6">
-                <h3 className="text-sm font-medium text-gray-500 mb-2">Detalles del producto</h3>
+                <h3 className="text-sm font-medium text-gray-500 mb-2">Product details</h3>
                 <dl className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <dt className="text-gray-500">ID:</dt>
                     <dd className="text-gray-900 font-mono">{product.id}</dd>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <dt className="text-gray-500">Estado:</dt>
+                    <dt className="text-gray-500">Status:</dt>
                     <dd className={product.hasStock ? 'text-green-600' : 'text-red-600'}>
-                      {product.hasStock ? 'Disponible' : 'Agotado'}
+                      {product.hasStock ? 'Available' : 'Out of stock'}
                     </dd>
                   </div>
                 </dl>
               </div>
             </div>
 
-            {/* Acciones */}
+            {/* Actions */}
             <div className="flex gap-3 mt-8 pt-6 border-t border-gray-200">
               <Button variant="danger" onClick={handleDelete} disabled={isDeleting} className="flex-1">
                 {isDeleting ? (
@@ -140,9 +142,9 @@ export default function ProductDetail() {
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                     </svg>
-                    Eliminando...
+                    Deleting...
                   </span>
-                ) : 'Eliminar'}
+                ) : 'Delete'}
               </Button>
             </div>
           </div>

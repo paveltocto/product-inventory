@@ -1,12 +1,18 @@
+import type { SyntheticEvent } from 'react';
 import { Link } from 'react-router-dom';
 import StockBadge from './StockBadge';
+import type { ProductCardProps } from '../types';
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product }: ProductCardProps) {
   const { id, name, image, price, hasStock, stockQuantity } = product;
+
+  const handleImageError = (e: SyntheticEvent<HTMLImageElement>) => {
+    e.currentTarget.src = 'https://via.placeholder.com/400x400?text=No+image';
+  };
 
   return (
     <Link
-      to={`/producto/${id}`}
+      to={`/product/${id}`}
       className="group bg-white rounded-xl shadow-sm border border-gray-200
                  overflow-hidden hover:shadow-lg transition-all duration-300
                  hover:-translate-y-1"
@@ -16,9 +22,7 @@ export default function ProductCard({ product }) {
           src={image}
           alt={name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          onError={(e) => {
-            e.target.src = 'https://via.placeholder.com/400x400?text=Sin+imagen';
-          }}
+          onError={handleImageError}
         />
       </div>
       <div className="p-4">

@@ -11,7 +11,7 @@ export default function ProductList() {
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
         </svg>
-        <p className="text-gray-500">Cargando productos...</p>
+        <p className="text-gray-500">Loading products...</p>
       </div>
     );
   }
@@ -20,12 +20,12 @@ export default function ProductList() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Productos</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Products</h1>
           <p className="text-gray-500 mt-1">
             {isSearching ? (
-              'Buscando...'
+              'Searching...'
             ) : (
-              `${filteredProducts.length} producto${filteredProducts.length !== 1 ? 's' : ''} encontrado${filteredProducts.length !== 1 ? 's' : ''}`
+              `${filteredProducts.length} product${filteredProducts.length !== 1 ? 's' : ''} found`
             )}
           </p>
         </div>
@@ -50,12 +50,12 @@ export default function ProductList() {
             />
           </svg>
           <h3 className="mt-2 text-sm font-medium text-gray-900">
-            {searchTerm ? 'No se encontraron productos' : 'No hay productos'}
+            {searchTerm ? 'No products found' : 'No products'}
           </h3>
           <p className="mt-1 text-sm text-gray-500">
             {searchTerm
-              ? `No hay resultados para "${searchTerm}"`
-              : 'Comienza agregando tu primer producto'}
+              ? `No results for "${searchTerm}"`
+              : 'Start by adding your first product'}
           </p>
         </div>
       ) : (
