@@ -82,11 +82,11 @@ export default function ProductDetail() {
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="grid md:grid-cols-2 gap-0">
           {/* Image */}
-          <div className="aspect-square bg-gray-100">
+          <div className="aspect-square bg-gray-100 flex items-center justify-center">
             <img
               src={product.image}
               alt={product.name}
-              className="w-full h-full object-cover"
+              className="max-w-full max-h-full object-contain"
               onError={handleImageError}
             />
           </div>

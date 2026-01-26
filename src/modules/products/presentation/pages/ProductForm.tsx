@@ -233,11 +233,13 @@ export default function ProductForm() {
               </div>
             ) : (
               <div className="relative">
-                <img
-                  src={imagePreview}
-                  alt="Preview"
-                  className="w-full h-64 object-cover rounded-lg border border-gray-200"
-                />
+                <div className="w-full h-64 bg-gray-100 rounded-lg border border-gray-200 flex items-center justify-center">
+                  <img
+                    src={imagePreview}
+                    alt="Preview"
+                    className="max-w-full max-h-full object-contain"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={handleRemoveImage}

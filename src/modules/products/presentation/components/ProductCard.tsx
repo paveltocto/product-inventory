@@ -21,11 +21,11 @@ export default function ProductCard({ product }: ProductCardProps) {
                  overflow-hidden hover:shadow-lg transition-all duration-300
                  hover:-translate-y-1"
     >
-      <div className="aspect-square overflow-hidden bg-gray-100">
+      <div className="aspect-square overflow-hidden bg-gray-100 flex items-center justify-center">
         <img
           src={image}
           alt={name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
           onError={handleImageError}
         />
       </div>
