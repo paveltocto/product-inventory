@@ -1,4 +1,7 @@
-import type { StockBadgeProps } from '../types';
+interface StockBadgeProps {
+  hasStock: boolean;
+  quantity?: number;
+}
 
 export default function StockBadge({ hasStock, quantity }: StockBadgeProps) {
   if (hasStock) {

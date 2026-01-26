@@ -1,7 +1,11 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { ProductProvider } from './context/ProductContext';
-import { Navbar } from './components';
-import { ProductList, ProductForm, ProductDetail } from './pages';
+import { Navbar } from './shared/components';
+import {
+  ProductProvider,
+  ProductList,
+  ProductForm,
+  ProductDetail,
+} from './modules/products';
 
 function App() {
   return (
@@ -14,6 +18,7 @@ function App() {
               <Route path="/" element={<ProductList />} />
               <Route path="/new" element={<ProductForm />} />
               <Route path="/product/:id" element={<ProductDetail />} />
+              <Route path="/product/:id/edit" element={<ProductForm />} />
             </Routes>
           </main>
         </div>

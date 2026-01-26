@@ -1,5 +1,5 @@
 import type { ChangeEvent } from 'react';
-import { useProducts } from '../context/ProductContext';
+import { useProducts } from '../hooks/useProducts';
 
 export default function SearchBar() {
   const { searchTerm, setSearchTerm } = useProducts();

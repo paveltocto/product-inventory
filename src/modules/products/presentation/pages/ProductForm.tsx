@@ -1,8 +1,22 @@
-import { useState, useRef, type ChangeEvent, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useProducts } from '../context/ProductContext';
-import { Button } from '../components';
-import type { ProductFormData, FormErrors } from '../types';
+import { useState, useRef, useEffect, type ChangeEvent, type FormEvent } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useProducts } from '../hooks/useProducts';
+import { Button } from '../../../../shared/components';
+
+interface ProductFormData {
+  name: string;
+  price: string;
+  hasStock: boolean;
+  stockQuantity: string;
+}
+
+interface FormErrors {
+  name?: string;
+  image?: string;
+  price?: string;
+  stockQuantity?: string;
+  submit?: string;
+}
 
 const initialFormState: ProductFormData = {
   name: '',
@@ -12,14 +26,37 @@ const initialFormState: ProductFormData = {
 };
 
 export default function ProductForm() {
+  const { id } = useParams<{ id: string }>();
+  const isEditMode = Boolean(id);
+
   const [form, setForm] = useState<ProductFormData>(initialFormState);
   const [errors, setErrors] = useState<FormErrors>({});
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [currentImageUrl, setCurrentImageUrl] = useState('');
+  const [currentImagePublicId, setCurrentImagePublicId] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { addProduct } = useProducts();
+  const { addProduct, updateProduct, getProduct, loading } = useProducts();
   const navigate = useNavigate();
+
+  // Load product data if in edit mode
+  useEffect(() => {
+    if (isEditMode && id && !loading) {
+      const product = getProduct(id);
+      if (product) {
+        setForm({
+          name: product.name,
+          price: product.price.toString(),
+          hasStock: product.hasStock,
+          stockQuantity: product.stockQuantity?.toString() || '',
+        });
+        setImagePreview(product.image);
+        setCurrentImageUrl(product.image);
+        setCurrentImagePublicId(product.imagePublicId || '');
+      }
+    }
+  }, [isEditMode, id, getProduct, loading]);
 
   const validateForm = (): boolean => {
     const newErrors: FormErrors = {};
@@ -30,7 +67,8 @@ export default function ProductForm() {
       newErrors.name = 'Name must be at least 3 characters';
     }
 
-    if (!imageFile) {
+    // Image required only in create mode (not edit mode)
+    if (!isEditMode && !imageFile) {
       newErrors.image = 'Image is required';
     }
 
@@ -101,17 +139,26 @@ export default function ProductForm() {
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!validateForm() || !imageFile) return;
+    if (!validateForm()) return;
+
+    // In create mode, imageFile is required
+    if (!isEditMode && !imageFile) return;
 
     setIsSubmitting(true);
 
     try {
-      await addProduct({
+      const productData = {
         name: form.name.trim(),
         price: parseFloat(form.price),
         hasStock: form.hasStock,
         stockQuantity: form.hasStock ? (parseInt(form.stockQuantity) || 0) : 0
-      }, imageFile);
+      };
+
+      if (isEditMode && id) {
+        await updateProduct(id, productData, imageFile, currentImageUrl, currentImagePublicId);
+      } else {
+        await addProduct(productData, imageFile!);
+      }
 
       navigate('/');
     } catch (error) {
@@ -124,7 +171,9 @@ export default function ProductForm() {
 
   return (
     <div className="max-w-2xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 mb-6">Add Product</h1>
+      <h1 className="text-2xl font-bold text-gray-900 mb-6">
+        {isEditMode ? 'Edit Product' : 'Add Product'}
+      </h1>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
@@ -153,7 +202,7 @@ export default function ProductForm() {
           {/* Image Upload */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Product image *
+              Product image {isEditMode ? '(optional)' : '*'}
             </label>
 
             {!imagePreview ? (
@@ -219,7 +268,7 @@ export default function ProductForm() {
           {/* Price */}
           <div>
             <label htmlFor="price" className="block text-sm font-medium text-gray-700 mb-1">
-              Price ($) *
+              Precio (S/) *
             </label>
             <input
               type="number"
@@ -304,7 +353,7 @@ export default function ProductForm() {
                 </svg>
                 Saving...
               </span>
-            ) : 'Save Product'}
+            ) : (isEditMode ? 'Update Product' : 'Save Product')}
           </Button>
         </div>
       </form>

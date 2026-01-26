@@ -1,7 +1,8 @@
 import { useState, type SyntheticEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useProducts } from '../context/ProductContext';
-import { Button, StockBadge } from '../components';
+import { useProducts } from '../hooks/useProducts';
+import { StockBadge } from '../components';
+import { Button } from '../../../../shared/components';
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
@@ -103,7 +104,7 @@ export default function ProductDetail() {
 
               <div className="mb-6">
                 <span className="text-4xl font-bold text-blue-600">
-                  ${product.price.toFixed(2)}
+                  S/ {product.price.toFixed(2)}
                 </span>
               </div>
 
@@ -135,6 +136,9 @@ export default function ProductDetail() {
 
             {/* Actions */}
             <div className="flex gap-3 mt-8 pt-6 border-t border-gray-200">
+              <Button variant="secondary" onClick={() => navigate(`/product/${id}/edit`)} disabled={isDeleting} className="flex-1">
+                Edit
+              </Button>
               <Button variant="danger" onClick={handleDelete} disabled={isDeleting} className="flex-1">
                 {isDeleting ? (
                   <span className="flex items-center justify-center gap-2">

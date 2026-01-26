@@ -1,7 +1,11 @@
 import type { SyntheticEvent } from 'react';
 import { Link } from 'react-router-dom';
 import StockBadge from './StockBadge';
-import type { ProductCardProps } from '../types';
+import type { Product } from '../../domain';
+
+interface ProductCardProps {
+  product: Product;
+}
 
 export default function ProductCard({ product }: ProductCardProps) {
   const { id, name, image, price, hasStock, stockQuantity } = product;
@@ -31,7 +35,7 @@ export default function ProductCard({ product }: ProductCardProps) {
         </h3>
         <div className="mt-2 flex items-center justify-between">
           <span className="text-lg font-bold text-blue-600">
-            ${price.toFixed(2)}
+            S/ {price.toFixed(2)}
           </span>
           <StockBadge hasStock={hasStock} quantity={stockQuantity} />
         </div>

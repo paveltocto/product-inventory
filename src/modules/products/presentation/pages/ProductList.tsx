@@ -1,4 +1,4 @@
-import { useProducts } from '../context/ProductContext';
+import { useProducts } from '../hooks/useProducts';
 import { ProductCard, SearchBar } from '../components';
 
 export default function ProductList() {

@@ -1,4 +1,9 @@
-import type { ButtonProps } from '../types';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: 'primary' | 'secondary' | 'danger' | 'outline';
+  children: ReactNode;
+}
 
 const variants = {
   primary: 'bg-blue-600 hover:bg-blue-700 text-white',
